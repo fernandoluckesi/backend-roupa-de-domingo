@@ -122,7 +122,7 @@ export const PHRASES: Phrase[] = [
     key: "tao-feia-que-faz-pipoca",
     featured: true,
     code: "PIPOCA",
-    name: "Tão feia que faz pipoca assustando o milho",
+    name: "Tão feio que faz pipoca assustando o milho",
     humor: Humor.ACIDO,
     gender: Gender.FEMININO,
     tags: ["acido", "zoeira", "amigas"],
