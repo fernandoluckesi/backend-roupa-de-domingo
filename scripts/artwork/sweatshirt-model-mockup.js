@@ -34,7 +34,7 @@ const OUT = 2000;
 /**
  * Coordenadas na foto-base:
  * - erase: [x, y, w, h] que cobre a estampa de exemplo (com folga);
- * - texture: faixa limpa do tecido, da mesma largura de erase, de onde vem a trama;
+ * - texture: faixas limpas do tecido (sem estampa nem costura), de onde vem a trama;
  * - seeds: pontos dentro do moletom (inicio do preenchimento que acha a peca);
  * - exclude: poligonos que nao sao moletom mesmo com cor parecida (relogio);
  * - art / listArt / maxScale: area da frase e da estampa alta (lista, desenho), na mesma
@@ -44,7 +44,7 @@ const MODELS = {
   m: {
     file: "moletom-male.png",
     erase: [372, 552, 384, 504],
-    texture: [372, 1062, 384, 64],
+    texture: [[372, 1060, 384, 68], [400, 503, 340, 50]],
     seeds: [[300, 800], [850, 800], [560, 1100], [200, 900], [560, 470], [560, 800]],
     exclude: [[[795, 1203], [803, 1192], [860, 1194], [872, 1201], [884, 1213], [889, 1252], [872, 1275], [795, 1275]]],
     art: [401, 578, 320, 288],
@@ -97,45 +97,104 @@ function smooth1d(v, r) {
   return out;
 }
 
-/** Apaga a estampa de exemplo (no lugar). */
+/** Gerador pseudo-aleatorio com semente (mulberry32): a mesma foto sai igual a cada execucao. */
+function random(seed) {
+  let t = seed >>> 0;
+  return () => {
+    t = (t + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Media movel (caixa) 2D de raio r sobre uma grade w x h (bordas repetidas). */
+function boxBlur2d(src, w, h, r) {
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let k = -r; k <= r; k++) s += src[y * w + clamp(x + k, 0, w - 1)];
+    tmp[y * w + x] = s / (2 * r + 1);
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let k = -r; k <= r; k++) s += tmp[clamp(y + k, 0, h - 1) * w + x];
+    out[y * w + x] = s / (2 * r + 1);
+  }
+  return out;
+}
+
+// Retalhos da trama: lado, passo da grade (a sobra entre vizinhos e misturada) e raio do que conta
+// como "luz do tecido" (o que fica abaixo dele e a trama amassada do moletom)
+const PATCH = 48, STEP = 28, DETAIL_R = 12;
+
+/**
+ * Apaga a estampa de exemplo (no lugar).
+ * - Luz e sombra: superficie de Coons, interpolando as quatro bordas da area (medias largas, sem
+ *   a trama, para nao virar risco).
+ * - Trama: retalhos sorteados das faixas limpas (texture), misturados com borda suave. Sorteio em
+ *   vez de repeticao: repetir a mesma faixa deixava listras horizontais no peito.
+ */
 function eraseSample(d, W, model) {
   const [x0, y0, w, h] = model.erase;
   const x1 = x0 + w, y1 = y0 + h;
   const get = (x, y, c) => d[(y * W + x) * 4 + c];
-  // Bordas: media de 3 pixels para fora, suavizada ao longo da borda (sem riscos da trama)
-  const edge = (fn, n) => [0, 1, 2].map((c) => smooth1d(Float32Array.from({ length: n }, (_, i) => (fn(i, 1, c) + fn(i, 2, c) + fn(i, 3, c)) / 3), 6));
+  const DEPTH = 8;
+  const edge = (fn, n) =>
+    [0, 1, 2].map((c) =>
+      smooth1d(
+        Float32Array.from({ length: n }, (_, i) => {
+          let s = 0;
+          for (let k = 1; k <= DEPTH; k++) s += fn(i, k, c);
+          return s / DEPTH;
+        }),
+        16,
+      ),
+    );
   const top = edge((i, k, c) => get(x0 + i, y0 - k, c), w);
   const bottom = edge((i, k, c) => get(x0 + i, y1 - 1 + k, c), w);
   const left = edge((i, k, c) => get(x0 - k, y0 + i, c), h);
   const right = edge((i, k, c) => get(x1 - 1 + k, y0 + i, c), h);
 
-  // Trama: detalhe fino (luz menos a media local) da faixa limpa, repetida em espelho
-  const [tx, ty, tw, th] = model.texture;
-  const tl = new Float32Array(tw * th);
-  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
-    const i = ((ty + y) * W + tx + x) * 4;
-    tl[y * tw + x] = lum(d[i], d[i + 1], d[i + 2]);
-  }
-  const detail = new Float32Array(tw * th);
-  const R = 4;
-  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
-    let s = 0, n = 0;
-    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-      const yy = y + dy, xx = x + dx;
-      if (yy >= 0 && yy < th && xx >= 0 && xx < tw) { s += tl[yy * tw + xx]; n++; }
+  // Trama de cada faixa limpa: luz menos a media larga
+  const sources = model.texture.map(([tx, ty, tw, th]) => {
+    const L = new Float32Array(tw * th);
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+      const i = ((ty + y) * W + tx + x) * 4;
+      L[y * tw + x] = lum(d[i], d[i + 1], d[i + 2]);
     }
-    detail[y * tw + x] = tl[y * tw + x] - s / n;
+    const low = boxBlur2d(L, tw, th, DETAIL_R);
+    return { tw, th, detail: L.map((v, i) => v - low[i]) };
+  });
+
+  // Retalhos sorteados numa grade, com janela cosseno; a soma e normalizada pela raiz da soma dos
+  // pesos ao quadrado para a trama manter o contraste original onde os retalhos se sobrepoem
+  const acc = new Float32Array(w * h), wsq = new Float32Array(w * h);
+  const win = Float32Array.from({ length: PATCH }, (_, i) => Math.sin((Math.PI * (i + 0.5)) / PATCH));
+  const rnd = random(20261214);
+  for (let gy = -PATCH / 2; gy < h; gy += STEP) for (let gx = -PATCH / 2; gx < w; gx += STEP) {
+    const src = sources[Math.floor(rnd() * sources.length)];
+    const sx = Math.floor(rnd() * (src.tw - PATCH)), sy = Math.floor(rnd() * (src.th - PATCH));
+    for (let py = 0; py < PATCH; py++) {
+      const y = gy + py;
+      if (y < 0 || y >= h) continue;
+      for (let px = 0; px < PATCH; px++) {
+        const x = gx + px;
+        if (x < 0 || x >= w) continue;
+        const wt = win[px] * win[py];
+        acc[y * w + x] += wt * src.detail[(sy + py) * src.tw + sx + px];
+        wsq[y * w + x] += wt * wt;
+      }
+    }
   }
-  const mirror = (v, n) => { const p = v % (2 * n); return p < n ? p : 2 * n - 1 - p; };
 
   for (let y = 0; y < h; y++) {
     const v = (y + 0.5) / h;
     for (let x = 0; x < w; x++) {
       const u = (x + 0.5) / w;
-      const t = detail[mirror(y, th) * tw + mirror(x, tw)];
+      const t = wsq[y * w + x] > 0 ? acc[y * w + x] / Math.sqrt(wsq[y * w + x]) : 0;
       const i = ((y0 + y) * W + x0 + x) * 4;
       for (let c = 0; c < 3; c++) {
-        // Superficie de Coons: interpola as quatro bordas
         const corner =
           (1 - u) * (1 - v) * top[c][0] + u * (1 - v) * top[c][w - 1] + (1 - u) * v * bottom[c][0] + u * v * bottom[c][w - 1];
         const val = (1 - v) * top[c][x] + v * bottom[c][x] + (1 - u) * left[c][y] + u * right[c][y] - corner;
