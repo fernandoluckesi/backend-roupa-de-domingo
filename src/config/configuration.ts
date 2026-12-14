@@ -53,6 +53,12 @@ export interface AppConfig {
     from: string;
     sacInbox: string;
     smtp: { host: string; port: number; secure: boolean; user: string; pass: string };
+    /**
+     * Chave da API do Resend. Com ela o envio vai por HTTPS (porta 443) em vez de SMTP: o Railway
+     * bloqueia as portas de SMTP de saida (25/465/587) fora do plano Pro. Sem RESEND_API_KEY, vale
+     * a senha do SMTP quando o host e o do Resend (a senha do SMTP do Resend e a propria chave).
+     */
+    resendApiKey: string;
   };
   invoice: {
     /** mock: gera numero interno; trocar por um emissor de NF-e real (ver docs) */
@@ -125,6 +131,8 @@ export default (): AppConfig => ({
       user: process.env.SMTP_USER ?? "",
       pass: process.env.SMTP_PASS ?? "",
     },
+    resendApiKey:
+      process.env.RESEND_API_KEY ?? (process.env.SMTP_HOST === "smtp.resend.com" ? (process.env.SMTP_PASS ?? "") : ""),
   },
   invoice: {
     provider: "mock",

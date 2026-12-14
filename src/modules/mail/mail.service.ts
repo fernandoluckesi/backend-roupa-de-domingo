@@ -12,28 +12,60 @@ export interface MailMessage {
   replyTo?: string;
 }
 
+/** Tempo maximo de um envio (conexao + resposta) */
+const SEND_TIMEOUT_MS = 10_000;
+
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /**
  * E-mails transacionais. Driver "log" (padrao em dev) so registra no console,
  * com destinatario mascarado; "smtp" envia de verdade (MAIL_DRIVER=smtp + SMTP_*).
- * Falha de envio nunca derruba a operacao principal (pedido, cadastro...).
+ * Com o Resend, o envio vai pela API HTTPS (mail.resendApiKey), porque o Railway bloqueia SMTP.
+ * Falha de envio nunca derruba a operacao principal (pedido, cadastro...), e o envio tem tempo
+ * limite: sem ele, uma porta bloqueada deixava a requisicao (ex.: "esqueci a senha") pendurada.
  */
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private transporter: nodemailer.Transporter | null = null;
+  private resendApiKey = "";
 
   constructor(private readonly config: ConfigService) {
     if (this.config.get("mail.driver") === "smtp") {
+      this.resendApiKey = this.config.get<string>("mail.resendApiKey") ?? "";
+      if (this.resendApiKey) return;
       const smtp = this.config.get("mail.smtp");
       this.transporter = nodemailer.createTransport({
         host: smtp.host,
         port: smtp.port,
         secure: smtp.secure,
         auth: smtp.user ? { user: smtp.user, pass: smtp.pass } : undefined,
+        connectionTimeout: SEND_TIMEOUT_MS,
+        greetingTimeout: SEND_TIMEOUT_MS,
+        socketTimeout: SEND_TIMEOUT_MS,
       });
+    }
+  }
+
+  /** Envio pela API do Resend (https://resend.com/docs/api-reference/emails/send-email). */
+  private async sendViaResend(mail: { from: string; to: string; replyTo?: string; subject: string; text: string; html: string }) {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${this.resendApiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: mail.from,
+        to: [mail.to],
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
+        ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+      }),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      const body = (await response.text().catch(() => "")).slice(0, 300);
+      throw new Error(`Resend respondeu ${response.status}: ${body}`);
     }
   }
 
@@ -43,6 +75,17 @@ export class MailService {
 
   async send(message: MailMessage): Promise<boolean> {
     try {
+      if (this.resendApiKey) {
+        await this.sendViaResend({
+          from: this.config.get<string>("mail.from") ?? "",
+          to: message.to,
+          replyTo: message.replyTo,
+          subject: message.subject,
+          text: message.text,
+          html: this.toHtml(message.text),
+        });
+        return true;
+      }
       if (!this.transporter) {
         this.logger.log(
           `[mail:log] para ${maskEmail(message.to)} | ${message.subject}\n${message.text}`,
