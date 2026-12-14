@@ -5,9 +5,8 @@
 //   (no repositorio de docs: catalog/print-arts)
 //
 // Tamanhos (a composicao e a mesma do render.js; muda so a resolucao):
-//   camisetas e oversized, moletons (canguru e gola careca): 21 x 28 cm, dentro do A4 do DTF
+//   camisetas e oversized, moletons gola careca: 21 x 28 cm, dentro do A4 do DTF
 //   canecas: 22,9 x 8,9 cm, a volta inteira da caneca (frase dos dois lados)
-//   garrafas: 21,6 x 13,4 cm, frase centralizada na frente
 //
 // Nome dos arquivos: <frase>--para-peca-clara.png (tinta escura) e <frase>--para-peca-escura.png
 // (tinta clara, com o verde-limao da marca nos destaques).
@@ -24,7 +23,6 @@ const PRINT = {
   camiseta: { folder: "camisetas-e-oversized", widthCm: 21 },
   moletom: { folder: "moletons", widthCm: 21 },
   caneca: { folder: "canecas", widthCm: 22.86 },
-  garrafa: { folder: "garrafas", widthCm: 21.65 },
 };
 
 const INK_FILE = { dark: "para-peca-clara", light: "para-peca-escura" };
@@ -52,7 +50,7 @@ if (!outDir) throw new Error("Uso: node print-arts.js <pasta de saida>");
 let count = 0;
 for (const p of catalog.products) {
   const spec = PRINT[p.type];
-  if (!spec) continue; // capas de celular: fora de linha
+  if (!spec) continue;
   const t = catalog.types[p.type];
   const fileKey = Object.keys(t.files)[0];
   const [w] = t.files[fileKey];

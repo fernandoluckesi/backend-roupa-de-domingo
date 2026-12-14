@@ -65,7 +65,7 @@ export class CatalogService {
       ...(canSeeSecret ? {} : { isSecret: false }),
       ...(query.category?.length ? { category: { slug: { in: query.category } } } : {}),
       ...(query.humor?.length ? { humor: { in: query.humor } } : {}),
-      // Masculino e feminino somam as pecas unissex: caneca, garrafa e modelagem
+      // Masculino e feminino somam as pecas unissex: caneca e modelagem
       // sem corte especifico servem para qualquer pessoa. Sem filtro = tudo.
       ...(query.gender?.length
         ? {
@@ -170,7 +170,7 @@ export class CatalogService {
 
   /**
    * Sugestoes da barra de busca: todos os produtos que casam com o que foi digitado, um por linha
-   * (camiseta, oversized, caneca, garrafa... separados), na ordem de relevancia e com o preco de
+   * (camiseta, oversized, moletom, caneca... separados), na ordem de relevancia e com o preco de
    * cada um. `total` e quantos produtos a busca encontrou.
    */
   async suggest(q: string, limit = 40) {

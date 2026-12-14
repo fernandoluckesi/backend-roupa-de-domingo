@@ -57,12 +57,10 @@ const hasPrefix = (prefix: string) => (p: SearchableProduct) => p.slug.startsWit
 for (const term of ["camiseta", "camisetas", "camisa", "camisas", "blusa", "blusinha", "tshirt"])
   PIECE_TERMS[term] = isCategory("camisetas");
 for (const term of ["oversized", "oversize"]) PIECE_TERMS[term] = hasPrefix("oversized-");
-for (const term of ["moletom", "moletons", "moleton", "casaco", "hoodie", "canguru", "agasalho"])
+for (const term of ["moletom", "moletons", "moleton", "casaco", "agasalho"])
   PIECE_TERMS[term] = isCategory("moletons");
 for (const term of ["careca"]) PIECE_TERMS[term] = hasPrefix("moletom-gola-careca-");
-for (const term of ["caneca", "canecas", "xicara", "copo"]) PIECE_TERMS[term] = isCategory("canecas");
-for (const term of ["garrafa", "garrafas", "garrafinha", "squeeze", "termica"])
-  PIECE_TERMS[term] = isCategory("garrafas");
+for (const term of ["caneca", "canecas", "xicara", "copo", "termica"]) PIECE_TERMS[term] = isCategory("canecas");
 // Palavras que tambem podem estar numa frase: so viram tipo de peca quando sao a busca inteira
 const AMBIGUOUS_PIECE_TERMS = new Set(["copo", "termica", "careca"]);
 
@@ -135,7 +133,7 @@ type FieldKey = (typeof FIELDS)[number]["key"];
 const phraseName = (name: string) => normalize(name.replace(/\s*\((oversized|gola careca)\)\s*$/i, ""));
 
 /** Ordem de exibicao entre pecas da mesma frase: camiseta primeiro. */
-const PIECE_ORDER = ["camiseta-", "oversized-", "moletom-gola-careca-", "moletom-", "caneca-", "garrafa-"];
+const PIECE_ORDER = ["camiseta-", "oversized-", "moletom-gola-careca-", "caneca-"];
 const pieceRank = (slug: string) => {
   const i = PIECE_ORDER.findIndex((prefix) => slug.startsWith(prefix));
   return i < 0 ? PIECE_ORDER.length : i;

@@ -36,7 +36,7 @@ function boxBlur(src, w, h, r) {
  * base: RGBA (Buffer, sem pre-multiplicacao) da foto, alterado no lugar.
  * overlay: RGBA pre-multiplicado (pixels do resvg) com so a estampa, mesmo tamanho da foto.
  * region: [x, y, w, h] onde a estampa esta. fabric: "light" (branco) ou "dark" (preto, marinho).
- * rigid: superficie dura (caneca, garrafa): sem o deslocamento das dobras do tecido.
+ * rigid: superficie dura (caneca): sem o deslocamento das dobras do tecido.
  * scale: quantas vezes a imagem foi ampliada em relacao a foto original (raios de desfoque e
  * deslocamento das dobras crescem junto, para o resultado ser o mesmo em alta resolucao).
  */

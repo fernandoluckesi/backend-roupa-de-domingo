@@ -1,4 +1,4 @@
-// Gera as fotos do site (frontend/public/products) de moletons, camisetas oversized, canecas e garrafas.
+// Gera as fotos do site (frontend/public/products) de camisetas oversized e canecas.
 //
 // Parte das fotos-base em bases/ (pecas do fornecedor, fundo branco, 1000x1000, sem estampa) e aplica
 // a estampa de cada produto do catalog.json com a mesma tipografia das artes. Em tecido a tinta
@@ -6,10 +6,8 @@
 //
 // Cada entrada do catalog.json gera todas as versoes vendidas daquela estampa:
 //   camiseta-<frase> -> oversized-<frase>.png
-//   moletom-<frase>  -> moletom-<frase>-<cor>.png e moletom-gola-careca-<frase>-<cor>.png
 //   caneca-<frase>   -> caneca-<frase>-<modelo>.png
-//   garrafa-<frase>  -> garrafa-<frase>-<modelo>.png
-// As camisetas comuns usam fotos com modelo: ver model-mockup.js.
+// Camisetas comuns e moletons usam fotos com modelo: ver model-mockup.js e sweatshirt-model-mockup.js.
 //
 // Uso: node mockup.js <pasta de saida> [slug...]
 //   Sem slugs: gera para todos os produtos do catalog.json. Saida em PNG; converta para JPG (ver README).
@@ -44,12 +42,8 @@ const OUT = SIZE * K;
  * - name: nome do arquivo de saida a partir da frase (slug sem o tipo);
  * - base: foto em bases/; ink: tinta clara em peca escura e escura em peca clara;
  * - art: retangulo onde a frase e encaixada; maxScale limita o tamanho da letra;
- * - listArt: area mais alta, usada pela estampa-lista e pela estampa desenhada;
- * - skip: layouts que nao sao gerados nessa peca (a estampa nao cabe bem).
+ * - listArt: area mais alta, usada pela estampa-lista e pela estampa desenhada.
  */
-const garment = (prefix, base, colors, shape) =>
-  colors.map(([color, ink]) => ({ name: (k) => `${prefix}-${k}-${color}`, base: `${base}-${color}.png`, ink, ...shape }));
-
 const VARIANTS = {
   camiseta: [
     {
@@ -61,20 +55,6 @@ const VARIANTS = {
       maxScale: 0.3,
     },
   ],
-  moletom: [
-    ...garment("moletom", "moletom-canguru", [["cinza", "dark"], ["preta", "light"], ["branca", "dark"]], {
-      // Entre os cordoes do capuz e o bolso canguru
-      art: [352, 452, 296, 190],
-      maxScale: 0.22,
-      // Area baixa demais para a estampa-lista e a estampa desenhada: essas nao saem no canguru
-      skip: ["list", "image"],
-    }),
-    ...garment("moletom-gola-careca", "moletom-gola-careca", [["cinza", "dark"], ["preta", "light"], ["branca", "dark"]], {
-      art: [345, 270, 310, 280],
-      listArt: [325, 250, 350, 470],
-      maxScale: 0.24,
-    }),
-  ],
   // Superficies cilindricas: a arte e montada aberta (art.x/art.w medidos ao longo da superficie,
   // centrados no eixo) e depois enrolada no cilindro (cylinder.js). cylinder: eixo cx, raio r
   // (metade da largura do corpo na foto) e tilt (altura / largura da elipse da boca).
@@ -84,13 +64,6 @@ const VARIANTS = {
     { name: (k) => `caneca-${k}-magica`, base: "caneca-magica.png", ink: "light", art: [0, 300, 350, 400], maxScale: 0.42, cylinder: { cx: 579, r: 229, tilt: 0.11 } },
     { name: (k) => `caneca-${k}-termica`, base: "caneca-termica.png", ink: "light", art: [0, 345, 350, 340], maxScale: 0.42, cylinder: { cx: 577, r: 232, tilt: 0.1 } },
     { name: (k) => `caneca-${k}-coracao`, base: "caneca-coracao.png", ink: "dark", art: [0, 300, 345, 400], maxScale: 0.42, cylinder: { cx: 420, r: 223, tilt: 0.11 } },
-  ],
-  garrafa: [
-    { name: (k) => `garrafa-${k}-queta-preta`, base: "garrafa-queta-preta.png", ink: "light", art: [0, 480, 200, 300], maxScale: 0.2, cylinder: { cx: 524, r: 120, tilt: 0.08 } },
-    { name: (k) => `garrafa-${k}-queta-branca`, base: "garrafa-queta-branca.png", ink: "dark", art: [0, 480, 200, 300], maxScale: 0.2, cylinder: { cx: 521, r: 120, tilt: 0.08 } },
-    { name: (k) => `garrafa-${k}-queta-roxa`, base: "garrafa-queta-roxa.png", ink: "light", art: [0, 480, 200, 300], maxScale: 0.2, cylinder: { cx: 524, r: 120, tilt: 0.08 } },
-    { name: (k) => `garrafa-${k}-queta-azul`, base: "garrafa-queta-azul.png", ink: "light", art: [0, 480, 200, 300], maxScale: 0.2, cylinder: { cx: 524, r: 120, tilt: 0.08 } },
-    { name: (k) => `garrafa-${k}-norton`, base: "garrafa-norton.png", ink: "light", art: [0, 490, 190, 300], maxScale: 0.2, cylinder: { cx: 492, r: 121, tilt: 0.08 } },
   ],
 };
 
@@ -208,7 +181,6 @@ for (const p of catalog.products) {
   if (p.type === "camiseta" && p.noOversized) continue;
   const key = p.slug.slice(p.type.length + 1);
   for (const v of variants) {
-    if (v.skip?.includes(p.layout)) continue;
     fs.writeFileSync(path.join(outDir, `${v.name(key)}.png`), mockup(p, v));
     count++;
   }

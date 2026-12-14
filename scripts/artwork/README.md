@@ -68,14 +68,13 @@ transparente, 300 DPI gravado no arquivo e no tamanho real da estampa. A composi
 | Pasta | Peças | Tamanho real | Pixels |
 | ----- | ----- | ------------ | ------ |
 | `camisetas-e-oversized` | camiseta de algodão e oversized | 21 × 28 cm (dentro do A4) | 2480 × 3307 |
-| `moletons` | canguru e gola careca | 21 × 28 cm (dentro do A4) | 2480 × 3307 |
+| `moletons` | gola careca | 21 × 28 cm (dentro do A4) | 2480 × 3307 |
 | `canecas` | todos os modelos (a frase sai dos dois lados) | 22,9 × 8,9 cm | 2700 × 1050 |
-| `garrafas` | Queta Soft e Norton (frase na frente) | 21,6 × 13,4 cm | 2557 × 1582 |
 
 Cada frase tem duas versões: `<frase>--para-peca-clara.png` (tinta escura: camiseta branca,
-oversized, moletom cinza ou branco, caneca branca, de coração e mágica, garrafa branca) e
+oversized, moletom cinza ou branco, caneca branca, de coração e mágica) e
 `<frase>--para-peca-escura.png` (tinta clara, com o verde-limão da marca: camiseta e moletom
-pretos, caneca preta e térmica, garrafas preta, roxa, azul e Norton). A caneca mágica fica preta
+pretos, caneca preta e térmica). A caneca mágica fica preta
 fria e mostra a estampa sobre o branco quando esquenta, por isso usa a versão para peça clara.
 
 As artes ficam no repositório de docs, em `catalog/print-arts`. Gere de novo sempre que mudar uma
@@ -90,9 +89,7 @@ cores extras recoloridas). Cada entrada do `catalog.json` gera todas as versões
 | Entrada | Arquivos gerados |
 | ------- | ---------------- |
 | `camiseta-<frase>` | `oversized-<frase>` |
-| `moletom-<frase>` | `moletom-<frase>-<cinza\|preta\|branca>` e `moletom-gola-careca-<frase>-<cor>` |
 | `caneca-<frase>` | `caneca-<frase>-<branca\|preta\|magica\|termica\|coracao>` |
-| `garrafa-<frase>` | `garrafa-<frase>-<queta-preta\|queta-branca\|queta-roxa\|queta-azul\|norton>` |
 
 Sem slugs, gera tudo. Precisa também do pacote `pngjs`. Os produtos, as cores e os preços dessas
 versões são montados no fim de `prisma/catalog.ts` (linha do fornecedor).
@@ -114,6 +111,24 @@ aplica a frase no mesmo tamanho e separa cada cor numa foto quadrada:
 
 `prisma/catalog.ts` escolhe as fotos pelo gênero: masculina usa `m`, feminina usa `f` e
 unissex usa as duas. Se trocar as fotos-base, ajuste as coordenadas em `MODELS`.
+
+## Fotos dos moletons com modelo
+
+`sweatshirt-model-mockup.js <pasta models> <saída> [slug...]` gera as fotos dos moletons gola
+careca a partir de `frontend/src/assets/models/moletom-male.png` (modelo com moletom cinza e uma
+estampa de exemplo). Para cada `moletom-<frase>` do `catalog.json` ele:
+
+- apaga a estampa de exemplo (interpola as bordas da área e devolve a trama do tecido, copiada de
+  uma faixa limpa da barriga);
+- acha o moletom na foto e troca o cinza por preto e branco, mantendo luz, sombra e dobras;
+- aplica a frase como nas outras fotos (`fabric-blend.js`);
+- completa as laterais com a cor do fundo, para a foto ficar quadrada (2000×2000).
+
+Saída: `moletom-gola-careca-<frase>-m-<cinza|preta|branca>.png`. O centro 4:5 do quadrado é a foto
+original inteira; é o recorte que os posts do Instagram usam. As coordenadas (área apagada, área da
+estampa, relógio que fica fora da troca de cor) ficam em `MODELS`. Para incluir uma modelo feminina,
+adicione `moletom-female.png` com as coordenadas dela em `MODELS` (chave `f`) e acrescente `"f"` em
+`SWEATSHIRT_MODELS` no `prisma/catalog.ts`.
 
 ## Estampa-lista (várias frases)
 

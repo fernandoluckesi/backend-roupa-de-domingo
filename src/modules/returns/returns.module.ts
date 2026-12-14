@@ -41,7 +41,7 @@ import { protocolNumber } from "../../common/utils/business-days.util";
 
 /** CDC art. 49: 7 dias corridos do recebimento */
 export const REGRET_DAYS = 7;
-/** CDC art. 26, II: 90 dias para produto duravel (roupa, caneca, capa, garrafa) */
+/** CDC art. 26, II: 90 dias para produto duravel (roupa e caneca) */
 export const DEFECT_DAYS = 90;
 
 const DAY_MS = 24 * 60 * 60 * 1000;

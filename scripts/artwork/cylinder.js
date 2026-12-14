@@ -1,4 +1,4 @@
-// Envolve a estampa num cilindro (canecas e garrafas), como a impressao de verdade fica na foto.
+// Envolve a estampa num cilindro (canecas), como a impressao de verdade fica na foto.
 //
 // A arte e desenhada "aberta" (como o papel antes de enrolar) e cada pixel da foto busca o ponto
 // correspondente nela:

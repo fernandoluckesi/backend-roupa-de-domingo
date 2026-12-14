@@ -95,8 +95,8 @@ function shirtVariants(
   );
 }
 
-/** Moletom canguru nas cores informadas, em todos os tamanhos. */
-function hoodieVariants(
+/** Moletom gola careca nas cores informadas, em todos os tamanhos. */
+function sweatshirtVariants(
   prefix: string,
   priceCents: number,
   colors: string[] = ["Preta", "Marinho"],
@@ -125,21 +125,6 @@ function mugVariants(prefix: string, priceCents: number): VariantSeed[] {
   ];
 }
 
-/** Garrafa termica 500 ml, uma variante por cor. */
-function bottleVariants(
-  prefix: string,
-  priceCents: number,
-  colors: string[] = ["Preta", "Branca"],
-): VariantSeed[] {
-  return colors.map((color) => ({
-    sku: `${prefix}-${COLOR_CODE[color]}`,
-    size: "500ml",
-    color,
-    priceCents,
-    weightGrams: 400,
-  }));
-}
-
 /**
  * Preco padrao por categoria, para novas frases entrarem alinhadas com o
  * catalogo existente em vez de cada bloco repetir o numero.
@@ -147,8 +132,7 @@ function bottleVariants(
 const PRICE = {
   camisetas: 9990,
   canecas: 6490,
-  moletons: 14490,
-  garrafas: 6990,
+  moletons: 13490,
 } as const;
 
 export const CATEGORIES = [
@@ -170,15 +154,8 @@ export const CATEGORIES = [
     slug: "moletons",
     name: "Moletons",
     emoji: "🧥",
-    description: "Para o frio e para esconder o rosto depois do que você postou.",
+    description: "Para o frio e para se esconder depois do que você postou.",
     position: 4,
-  },
-  {
-    slug: "garrafas",
-    name: "Garrafas",
-    emoji: "🧴",
-    description: "Hidratação com opinião. Mantém a água gelada e o sarcasmo também.",
-    position: 5,
   },
   {
     slug: "secretos",
@@ -219,7 +196,7 @@ const ITEMS: ProductInput[] = [
     variants: shirtVariants("CAM-SENNA", PRICE.camisetas),
   },
 
-  // --- "Tão natural quanto a luz do poste" nas quatro categorias ---
+  // --- "Tão natural quanto a luz do poste" nas três categorias ---
   {
     slug: "camiseta-natural-quanto-luz-do-poste",
     name: "Tão natural quanto a luz do poste",
@@ -253,7 +230,7 @@ const ITEMS: ProductInput[] = [
     variants: mugVariants("CAN-POSTE", PRICE.canecas),
   },
   {
-    slug: "moletom-natural-quanto-luz-do-poste",
+    slug: "moletom-gola-careca-natural-quanto-luz-do-poste",
     name: "Tão natural quanto a luz do poste",
     humor: Humor.SARCASTICO,
     gender: Gender.UNISSEX,
@@ -266,23 +243,7 @@ const ITEMS: ProductInput[] = [
       { url: "/products/moletom-domingo-18h-1.jpg", color: "Preta" },
       { url: "/products/moletom-domingo-18h-3.jpg", color: "Marinho" },
     ],
-    variants: hoodieVariants("MOL-POSTE", PRICE.moletons),
-  },
-  {
-    slug: "garrafa-natural-quanto-luz-do-poste",
-    name: "Tão natural quanto a luz do poste",
-    humor: Humor.SARCASTICO,
-    gender: Gender.UNISSEX,
-    basePriceCents: PRICE.garrafas,
-    category: "garrafas",
-    tags: ["garrafa", "sarcasmo", "ironia", "unissex"],
-    rating: 4.6,
-    ratingCount: 19,
-    images: [
-      { url: "/products/garrafa-hidratado-e-cansado-1.jpg", color: "Preta" },
-      { url: "/products/garrafa-hidratado-e-cansado-3.jpg", color: "Branca" },
-    ],
-    variants: bottleVariants("GAR-POSTE", PRICE.garrafas),
+    variants: sweatshirtVariants("MOL-POSTE", PRICE.moletons),
   },
 
   // --- "Mais preguiçoso do que o desenhista da bandeira do Japão" ---
@@ -319,7 +280,7 @@ const ITEMS: ProductInput[] = [
     variants: mugVariants("CAN-JAPAO", PRICE.canecas),
   },
   {
-    slug: "moletom-desenhista-da-bandeira-do-japao",
+    slug: "moletom-gola-careca-desenhista-da-bandeira-do-japao",
     name: "Mais preguiçoso do que o desenhista da bandeira do Japão",
     humor: Humor.ACIDO,
     gender: Gender.UNISSEX,
@@ -332,23 +293,7 @@ const ITEMS: ProductInput[] = [
       { url: "/products/moletom-audio-de-7-minutos-1.jpg", color: "Preta" },
       { url: "/products/moletom-audio-de-7-minutos-3.jpg", color: "Marinho" },
     ],
-    variants: hoodieVariants("MOL-JAPAO", PRICE.moletons),
-  },
-  {
-    slug: "garrafa-desenhista-da-bandeira-do-japao",
-    name: "Mais preguiçoso do que o desenhista da bandeira do Japão",
-    humor: Humor.ACIDO,
-    gender: Gender.UNISSEX,
-    basePriceCents: PRICE.garrafas,
-    category: "garrafas",
-    tags: ["garrafa", "preguica", "design", "unissex"],
-    rating: 4.7,
-    ratingCount: 15,
-    images: [
-      { url: "/products/garrafa-bebendo-agua-para-nao-responder-1.jpg", color: "Preta" },
-      { url: "/products/garrafa-bebendo-agua-para-nao-responder-3.jpg", color: "Branca" },
-    ],
-    variants: bottleVariants("GAR-JAPAO", PRICE.garrafas),
+    variants: sweatshirtVariants("MOL-JAPAO", PRICE.moletons),
   },
 
   // --- "Minha paciência está mais curta que coice de porco" ---
@@ -385,7 +330,7 @@ const ITEMS: ProductInput[] = [
     variants: mugVariants("CAN-COICE", PRICE.canecas),
   },
   {
-    slug: "moletom-paciencia-coice-de-porco",
+    slug: "moletom-gola-careca-paciencia-coice-de-porco",
     name: "Minha paciência está mais curta que coice de porco",
     humor: Humor.ACIDO,
     gender: Gender.UNISSEX,
@@ -398,23 +343,7 @@ const ITEMS: ProductInput[] = [
       { url: "/products/moletom-socialmente-indisponivel-1.jpg", color: "Preta" },
       { url: "/products/moletom-socialmente-indisponivel-3.jpg", color: "Marinho" },
     ],
-    variants: hoodieVariants("MOL-COICE", PRICE.moletons),
-  },
-  {
-    slug: "garrafa-paciencia-coice-de-porco",
-    name: "Minha paciência está mais curta que coice de porco",
-    humor: Humor.ACIDO,
-    gender: Gender.UNISSEX,
-    basePriceCents: PRICE.garrafas,
-    category: "garrafas",
-    tags: ["garrafa", "paciencia", "aviso", "unissex"],
-    rating: 4.8,
-    ratingCount: 17,
-    images: [
-      { url: "/products/garrafa-hidratado-e-cansado-2.jpg", color: "Preta" },
-      { url: "/products/garrafa-hidratado-e-cansado-4.jpg", color: "Branca" },
-    ],
-    variants: bottleVariants("GAR-COICE", PRICE.garrafas),
+    variants: sweatshirtVariants("MOL-COICE", PRICE.moletons),
   },
   {
     slug: "camiseta-voto-e-secreto-opiniao-nao",
@@ -475,7 +404,7 @@ const ITEMS: ProductInput[] = [
   },
 
   {
-    slug: "moletom-socialmente-indisponivel",
+    slug: "moletom-gola-careca-socialmente-indisponivel",
     name: "Socialmente indisponível",
     humor: Humor.SARCASTICO,
     gender: Gender.FEMININO,
@@ -555,18 +484,18 @@ const ITEMS: ProductInput[] = [
 
 // ---------------------------------------------------------------- coleção de frases
 
-type PhraseCategory = "camisetas" | "moletons" | "canecas" | "garrafas";
+type PhraseCategory = "camisetas" | "moletons" | "canecas";
 
 /** Produtos de cada frase: peças com modelagem para M/F, objetos só na versão unissex. */
 function phraseProducts(phrase: Phrase): ProductInput[] {
   const kinds =
     phrase.kinds ??
     (phrase.gender === Gender.UNISSEX
-      ? (["camisetas", "canecas", "garrafas"] as const)
+      ? (["camisetas", "canecas"] as const)
       : (["camisetas", "moletons"] as const));
 
   return (kinds as readonly PhraseCategory[]).map((category): ProductInput => {
-    const prefix = { camisetas: "camiseta", moletons: "moletom", canecas: "caneca", garrafas: "garrafa" }[category];
+    const prefix = { camisetas: "camiseta", moletons: "moletom-gola-careca", canecas: "caneca" }[category];
     const slug = `${prefix}-${phrase.key}`;
     const img = (n: number) => `/products/${slug}-${n}.jpg`;
     const base = {
@@ -577,7 +506,7 @@ function phraseProducts(phrase: Phrase): ProductInput[] {
       gender: phrase.gender,
       basePriceCents: PRICE[category],
       category,
-      tags: [prefix, ...phrase.tags],
+      tags: category === "moletons" ? ["gola-careca", "moletom", ...phrase.tags] : [prefix, ...phrase.tags],
       isFeatured: phrase.isFeatured,
       rating: 0,
       ratingCount: 0,
@@ -595,16 +524,10 @@ function phraseProducts(phrase: Phrase): ProductInput[] {
         return {
           ...base,
           images: [{ url: img(1), color: "Preta" }, { url: img(2), color: "Marinho" }],
-          variants: hoodieVariants(`MOL-${phrase.code}`, PRICE.moletons),
+          variants: sweatshirtVariants(`MGC-${phrase.code}`, PRICE.moletons),
         };
       case "canecas":
         return { ...base, images: [img(1)], variants: mugVariants(`CAN-${phrase.code}`, PRICE.canecas) };
-      case "garrafas":
-        return {
-          ...base,
-          images: [{ url: img(1), color: "Preta" }, { url: img(2), color: "Branca" }],
-          variants: bottleVariants(`GAR-${phrase.code}`, PRICE.garrafas),
-        };
     }
   });
 }
@@ -649,16 +572,13 @@ for (const product of ITEMS) {
  *   peça                     custo  embalagem  empate   preço    lucro   margem
  *   camiseta de algodão      73,00    4,00      88,20    99,90   10,41   10,4%
  *   camiseta oversized       70,00    4,00      84,83    99,90   13,41   13,4%
- *   moletom canguru         105,00    6,00     126,40   144,90   16,46   11,4%
  *   moletom gola careca     100,00    6,00     120,79   134,90   12,56    9,3%
  *   caneca branca            45,00    5,00      57,87    64,90    6,26    9,6%
  *   caneca preta             60,00    5,00      74,72    84,90    9,06   10,7%
  *   caneca mágica preta      55,00    5,00      69,10    77,90    7,83   10,1%
  *   caneca alça de coração   55,00    5,00      69,10    77,90    7,83   10,1%
  *   caneca térmica           85,00    5,00     102,81   114,90   10,76    9,4%
- *   garrafa Queta Soft       50,00    4,00      62,36    69,90    6,71    9,6%
- *   garrafa Norton           60,00    3,00      72,47    82,90    9,28   11,2%   (já vem em caixa kraft)
- *                                                               média  10,5%
+ *                                                               média  10,4%
  *
  * Tamanhos especiais (EXG, G1, G2, G3): o fornecedor cobra R$ 5 a mais e a loja R$ 10 a mais.
  *
@@ -668,7 +588,6 @@ for (const product of ITEMS) {
 const RETAIL = {
   camiseta: 9990,
   oversized: 9990,
-  moletomCanguru: 14490,
   moletomGolaCareca: 13490,
 } as const;
 
@@ -681,21 +600,18 @@ const MUG_MODELS = [
   { color: "Alça de coração", file: "coracao", code: "COR", priceCents: 7790, weightGrams: 450 },
 ];
 
-/** Garrafas: Queta Soft 550 ml nas cores do fornecedor e Norton 570 ml (só preta). */
-const BOTTLE_MODELS = [
-  { color: "Queta Soft preta", file: "queta-preta", code: "QS-PT", priceCents: 6990, weightGrams: 250 },
-  { color: "Queta Soft branca", file: "queta-branca", code: "QS-BR", priceCents: 6990, weightGrams: 250 },
-  { color: "Queta Soft roxa", file: "queta-roxa", code: "QS-RX", priceCents: 6990, weightGrams: 250 },
-  { color: "Queta Soft azul", file: "queta-azul", code: "QS-AZ", priceCents: 6990, weightGrams: 250 },
-  { color: "Norton térmica preta", file: "norton", code: "NT-PT", priceCents: 8290, weightGrams: 450 },
-];
-
-/** Moletons (canguru e gola careca): a mesma foto para masculino e feminino, uma por cor. */
+/** Moletons gola careca: fotos com modelo (sweatshirt-model-mockup.js), uma por cor. */
 const SWEATSHIRT_COLORS = [
   { color: "Cinza", file: "cinza" },
   { color: "Preta", file: "preta" },
   { color: "Branca", file: "branca" },
 ];
+
+/**
+ * Modelos das fotos do moletom, na ordem do carrossel: "m" (masculino). Quando houver a foto-base
+ * feminina (frontend/src/assets/models/moletom-female.png), acrescente "f".
+ */
+const SWEATSHIRT_MODELS = ["m"];
 
 /** "CAM-TEUCU-PT-P" -> "TEUCU": código da estampa, sem o tipo e sem cor/tamanho. */
 const stampCode = (product: ProductInput, tail: number) =>
@@ -705,13 +621,6 @@ const setPrice = (product: ProductInput, priceCents: number) => {
   product.basePriceCents = priceCents;
   product.variants = product.variants.map((v) => ({ ...v, priceCents: sizePrice(priceCents, v.size) }));
 };
-
-/**
- * Estampas que não saem no moletom canguru: a área entre o cordão do capuz e o bolso é baixa, e a
- * estampa-lista e a estampa desenhada ficam pequenas demais. Elas continuam no gola careca.
- * (mockup.js segue a mesma regra e não gera essas fotos.)
- */
-const NO_HOODIE = new Set(["13-melhores-frases-ja-ditas", "eu-prefiro-morrer-do-que-perder-a-vida"]);
 
 /** Frases só na camiseta de algodão (sem oversized): noOversized em catalog-phrases.ts. */
 const NO_OVERSIZED = new Set(PHRASES.filter((p) => p.noOversized).map((p) => p.key));
@@ -741,24 +650,18 @@ for (const product of ITEMS) {
   }
 
   if (type === "moletom") {
+    // Moletom gola careca (sem capuz): cores e fotos com modelo
     const code = stampCode(product, 2);
     const colors = SWEATSHIRT_COLORS.map((c) => c.color);
-    product.basePriceCents = RETAIL.moletomCanguru;
-    product.variants = hoodieVariants(`MOL-${code}`, RETAIL.moletomCanguru, colors);
-    product.images = SWEATSHIRT_COLORS.map(({ color, file }) => ({ url: `/products/${product.slug}-${file}.jpg`, color }));
-    // Mesma estampa no moletom gola careca (sem capuz)
-    derived.push({
-      ...product,
-      slug: `moletom-gola-careca-${key}`,
-      name: product.name,
-      basePriceCents: RETAIL.moletomGolaCareca,
-      tags: ["gola-careca", ...product.tags],
-      isFeatured: false,
-      rating: 0,
-      ratingCount: 0,
-      images: SWEATSHIRT_COLORS.map(({ color, file }) => ({ url: `/products/moletom-gola-careca-${key}-${file}.jpg`, color })),
-      variants: hoodieVariants(`MGC-${code}`, RETAIL.moletomGolaCareca, colors),
-    });
+    product.basePriceCents = RETAIL.moletomGolaCareca;
+    product.variants = sweatshirtVariants(`MGC-${code}`, RETAIL.moletomGolaCareca, colors);
+    product.images = SWEATSHIRT_COLORS.flatMap(({ color, file }) =>
+      SWEATSHIRT_MODELS.map((g) => ({ url: `/products/${product.slug}-${g}-${file}.jpg`, color })),
+    );
+    product.isFeatured = false;
+    product.rating = 0;
+    product.ratingCount = 0;
+    if (!product.tags.includes("gola-careca")) product.tags = ["gola-careca", ...product.tags];
   }
 
   if (type === "caneca") {
@@ -772,33 +675,6 @@ for (const product of ITEMS) {
     }));
     product.images = MUG_MODELS.map((m) => ({ url: `/products/${product.slug}-${m.file}.jpg`, color: m.color }));
   }
-
-  if (type === "garrafa") {
-    const code = stampCode(product, 1);
-    product.basePriceCents = Math.min(...BOTTLE_MODELS.map((m) => m.priceCents));
-    product.variants = BOTTLE_MODELS.map((m) => ({
-      sku: `GAR-${code}-${m.code}`,
-      color: m.color,
-      priceCents: m.priceCents,
-      weightGrams: m.weightGrams,
-    }));
-    product.images = BOTTLE_MODELS.map((m) => ({ url: `/products/${product.slug}-${m.file}.jpg`, color: m.color }));
-  }
-}
-
-/**
- * Moletom canguru fora de venda por enquanto (26/11/2026): os produtos saem do site e o
- * catalog:sync marca os que ja existiam como inativos, sem apagar pedidos antigos. Os moletons
- * gola careca continuam, porque sao gerados a partir das mesmas entradas "moletom-" acima.
- * Para voltar a vender, troque para true (as fotos e as artes continuam sendo geradas).
- */
-const SELL_HOODIE = false;
-
-for (let i = ITEMS.length - 1; i >= 0; i--) {
-  const slug = ITEMS[i].slug;
-  if (!slug.startsWith("moletom-")) continue;
-  const key = slug.slice("moletom-".length);
-  if (!SELL_HOODIE || NO_HOODIE.has(key)) ITEMS.splice(i, 1);
 }
 
 ITEMS.push(...derived);
@@ -807,7 +683,7 @@ ITEMS.push(...derived);
 
 /**
  * Subtítulo (tipo da peça) e descrição (material) pelo prefixo do slug. A ordem importa:
- * "moletom-gola-careca-" antes de "moletom-".
+ * "oversized-" e "moletom-gola-careca-" antes dos demais.
  */
 const PIECE_TEXTS: { prefix: string; short: string; description: string }[] = [
   {
@@ -821,11 +697,6 @@ const PIECE_TEXTS: { prefix: string; short: string; description: string }[] = [
     description: "Moletom gola careca em algodão, sem capuz, com estampa DTF na frente.",
   },
   {
-    prefix: "moletom-",
-    short: "Moletom canguru",
-    description: "Moletom canguru com capuz, em algodão, com estampa DTF na frente.",
-  },
-  {
     prefix: "camiseta-",
     short: "Camiseta de algodão",
     description: "Camiseta 100% algodão fio penteado com estampa DTF na frente.",
@@ -835,12 +706,6 @@ const PIECE_TEXTS: { prefix: string; short: string; description: string }[] = [
     short: "Caneca",
     description:
       "Caneca em cinco modelos: branca, preta, mágica (preta quando fria), térmica e com alça de coração.",
-  },
-  {
-    prefix: "garrafa-",
-    short: "Garrafa",
-    description:
-      "Garrafa em dois modelos: Queta Soft (alumínio emborrachado com tampa de bambu, 550 ml) ou Norton (térmica de aço inox com parede dupla, 570 ml).",
   },
 ];
 

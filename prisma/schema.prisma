@@ -24,7 +24,7 @@ enum Humor {
   NERD
 }
 
-/// Publico-alvo da peca. UNISSEX e o padrao: objetos (canecas, garrafas) e
+/// Publico-alvo da peca. UNISSEX e o padrao: objetos (canecas) e
 /// modelagens sem corte especifico servem para qualquer pessoa, e por isso
 /// aparecem junto de MASCULINO e de FEMININO na filtragem.
 enum Gender {

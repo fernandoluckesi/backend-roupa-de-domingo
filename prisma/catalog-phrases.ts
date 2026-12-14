@@ -2,8 +2,8 @@
  * Coleção de frases de novembro/2026: uma frase por gênero em cada tipo de humor.
  *
  * Cada frase vira produtos conforme o gênero (ver phraseProducts em catalog.ts):
- * - MASCULINO / FEMININO: camiseta e moletom (peças com modelagem);
- * - UNISSEX: camiseta, caneca e garrafa.
+ * - MASCULINO / FEMININO: camiseta e moletom gola careca (peças com modelagem);
+ * - UNISSEX: camiseta e caneca.
  * Assim todo humor tem produto em todas as categorias e todo gênero é coberto.
  *
  * As linhas da arte (lines/small) ficam em scripts/artwork/catalog.json, que gera
@@ -26,7 +26,7 @@ export type Phrase = {
   /** Camiseta da frase aparece na vitrine da home (destaque) */
   featured?: boolean;
   /** Peças da frase, quando fogem do padrão por gênero */
-  kinds?: ("camisetas" | "moletons" | "canecas" | "garrafas")[];
+  kinds?: ("camisetas" | "moletons" | "canecas")[];
   /** Todas as peças da frase aparecem na vitrine da home (destaque) */
   isFeatured?: boolean;
   /** Texto extra no fim da descrição (ex.: a lista de frases da estampa) */
@@ -210,8 +210,8 @@ export const PHRASES: Phrase[] = [
     humor: Humor.MEMES,
     gender: Gender.UNISSEX,
     tags: ["memes", "ditado", "zoeira", "unissex"],
-    // Todos os produtos: camiseta (e oversized), moletom (e gola careca), caneca e garrafa
-    kinds: ["camisetas", "moletons", "canecas", "garrafas"],
+    // Todos os produtos: camiseta (e oversized), moletom gola careca e caneca
+    kinds: ["camisetas", "moletons", "canecas"],
   },
 
   // ------------------------------------------------------------ Coleção GG (nov/2026): só do G para cima
