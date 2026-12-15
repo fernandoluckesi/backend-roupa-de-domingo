@@ -142,9 +142,11 @@ export class MercadoPagoService {
         },
       });
 
-      const useSandbox = this.config.get<boolean>("payment.useSandbox", true);
+      // sandbox_init_point so vale para credenciais "TEST-". Credenciais de usuario de teste
+      // ("APP_USR" de uma conta TESTUSER) usam o init_point normal, como em producao.
+      const legacyTestToken = this.accessToken.startsWith("TEST-");
       const initPoint: string =
-        (useSandbox ? data.sandbox_init_point : data.init_point) ??
+        (legacyTestToken ? data.sandbox_init_point : data.init_point) ??
         data.init_point ??
         data.sandbox_init_point;
 
@@ -246,36 +248,15 @@ export class MercadoPagoService {
     const notificationUrl = this.config.get<string>("payment.notificationUrl");
     const expiration = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
+    // Em sandbox o recebedor e uma conta de teste: mandar e-mail/CPF reais do cliente como pagador
+    // mistura conta real com conta de teste e o Mercado Pago recusa o pagamento.
+    const useSandbox = this.config.get<boolean>("payment.useSandbox", true);
+
     return {
       external_reference: input.orderNumber,
       statement_descriptor: "ROUPADEDOMINGO",
       items,
-      payer: {
-        name: firstName,
-        surname: restName.join(" ") || firstName,
-        email: input.payer.email,
-        ...(input.payer.phone
-          ? {
-              phone: {
-                area_code: onlyDigits(input.payer.phone).slice(0, 2),
-                number: onlyDigits(input.payer.phone).slice(2),
-              },
-            }
-          : {}),
-        ...(input.payer.document
-          ? {
-              identification: {
-                type: "CPF",
-                number: onlyDigits(input.payer.document),
-              },
-            }
-          : {}),
-        address: {
-          zip_code: onlyDigits(input.payer.zipCode),
-          street_name: input.payer.street,
-          street_number: input.payer.number,
-        },
-      },
+      ...(useSandbox ? {} : { payer: this.buildPayer(input, firstName, restName) }),
       back_urls: {
         success: `${this.frontendUrl}/pagamento/sucesso`,
         pending: `${this.frontendUrl}/pagamento/pendente`,
@@ -290,6 +271,35 @@ export class MercadoPagoService {
       metadata: {
         order_number: input.orderNumber,
         source: "roupa-de-domingo-web",
+      },
+    };
+  }
+
+  private buildPayer(input: CreatePreferenceInput, firstName: string, restName: string[]) {
+    return {
+      name: firstName,
+      surname: restName.join(" ") || firstName,
+      email: input.payer.email,
+      ...(input.payer.phone
+        ? {
+            phone: {
+              area_code: onlyDigits(input.payer.phone).slice(0, 2),
+              number: onlyDigits(input.payer.phone).slice(2),
+            },
+          }
+        : {}),
+      ...(input.payer.document
+        ? {
+            identification: {
+              type: "CPF",
+              number: onlyDigits(input.payer.document),
+            },
+          }
+        : {}),
+      address: {
+        zip_code: onlyDigits(input.payer.zipCode),
+        street_name: input.payer.street,
+        street_number: input.payer.number,
       },
     };
   }
