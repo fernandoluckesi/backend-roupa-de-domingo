@@ -105,7 +105,11 @@ export default (): AppConfig => ({
     zipCode: (process.env.SENDER_ZIP_CODE ?? "").replace(/\D/g, ""),
   },
   melhorEnvio: {
-    token: process.env.MELHOR_ENVIO_TOKEN ?? "",
+    // Sandbox: token da conta de testes (MELHOR_ENVIO_TOKEN_SANDBOX); senao, o da conta real
+    token:
+      (process.env.MELHOR_ENVIO_SANDBOX === "true"
+        ? process.env.MELHOR_ENVIO_TOKEN_SANDBOX
+        : process.env.MELHOR_ENVIO_TOKEN) ?? "",
     baseUrl:
       process.env.MELHOR_ENVIO_SANDBOX === "true" ? "https://sandbox.melhorenvio.com.br" : "https://melhorenvio.com.br",
     contactEmail: process.env.MELHOR_ENVIO_CONTACT_EMAIL ?? process.env.SENDER_EMAIL ?? "sac@roupadedomingo.com.br",
