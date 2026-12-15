@@ -12,6 +12,7 @@ import { AuditEvent, AuditService } from "../audit/audit.service";
 import { scrubCpfFromText } from "../../common/utils/privacy.util";
 import { PrismaService } from "../../prisma/prisma.service";
 import { FulfillmentService } from "../fulfillment/fulfillment.service";
+import { MelhorEnvioLabelsService } from "../fulfillment/melhor-envio-labels.service";
 import { MailService } from "../mail/mail.service";
 import { InvoicesService } from "../invoices/invoices.module";
 import {
@@ -33,6 +34,7 @@ export class PaymentsService {
     private readonly mail: MailService,
     private readonly invoices: InvoicesService,
     private readonly audit: AuditService,
+    private readonly labels: MelhorEnvioLabelsService,
   ) {}
 
   private static readonly PROVIDER_ACTOR = { type: AuditActorType.PROVIDER, id: "mercadopago" };
@@ -375,6 +377,13 @@ export class PaymentsService {
       await this.fulfillment.enqueue(order.id).catch((error) => {
         this.logger.error(`Fila de producao falhou para ${order.number}: ${(error as Error).message}`);
       });
+      // Etiqueta dos Correios pelo Melhor Envio em segundo plano (erro fica no backoffice)
+      void this.labels.autoPurchase(order.id);
+    }
+
+    // Estorno/cancelamento: devolve para a carteira a etiqueta que ainda nao foi postada
+    if (nextOrderStatus === OrderStatus.REFUNDED || nextOrderStatus === OrderStatus.CANCELLED) {
+      void this.labels.cancelIfUnused(order.id);
     }
   }
 

@@ -389,6 +389,15 @@ model Fulfillment {
   /// Anotacao interna da equipe (o cliente nao ve)
   internalNotes       String?
   labelPrintedAt      DateTime?
+  /// Etiqueta comprada no Melhor Envio (id do envio la, status e custo)
+  melhorEnvioOrderId  String?
+  /// pending (no carrinho) | released (paga) | generated | posted | delivered | canceled | ...
+  melhorEnvioStatus   String?
+  labelCostCents      Int?
+  labelPurchasedAt    DateTime?
+  /// Ultimo erro ao comprar/gerar a etiqueta (some quando der certo)
+  labelError          String?
+  trackingSyncedAt    DateTime?
   productionStartedAt DateTime?
   packedAt            DateTime?
   shippedAt           DateTime?
@@ -399,6 +408,7 @@ model Fulfillment {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([status])
+  @@index([melhorEnvioOrderId])
   @@map("fulfillments")
 }
 

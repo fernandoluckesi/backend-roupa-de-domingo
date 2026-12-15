@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AdminOnly } from "../../common/guards/admin-auth.guard";
+import { MelhorEnvioLabelsService } from "../fulfillment/melhor-envio-labels.service";
 import { AdminOrdersService } from "./admin-orders.service";
 import { ListOrdersQueryDto, PrintLabelsDto, ProductionListQueryDto, UpdateFulfillmentDto } from "./dto/admin-orders.dto";
 
@@ -10,7 +11,10 @@ import { ListOrdersQueryDto, PrintLabelsDto, ProductionListQueryDto, UpdateFulfi
 @AdminOnly()
 @Controller("admin")
 export class AdminOrdersController {
-  constructor(private readonly orders: AdminOrdersService) {}
+  constructor(
+    private readonly orders: AdminOrdersService,
+    private readonly melhorEnvio: MelhorEnvioLabelsService,
+  ) {}
 
   @Get("orders/summary")
   @ApiOperation({ summary: "Contagens por status e faturamento (hoje e 30 dias)" })
@@ -47,6 +51,36 @@ export class AdminOrdersController {
   @ApiOperation({ summary: "Avanca a producao/envio, rastreio, embalagem e notas internas" })
   updateFulfillment(@Param("number") number: string, @Body() dto: UpdateFulfillmentDto) {
     return this.orders.updateFulfillment(number, dto);
+  }
+
+  @Post("orders/:number/melhor-envio/label")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Compra e gera a etiqueta no Melhor Envio (nao compra de novo se ja paga)" })
+  async purchaseLabel(@Param("number") number: string) {
+    await this.melhorEnvio.purchase(number, "admin");
+    return this.orders.detail(number);
+  }
+
+  @Post("orders/:number/melhor-envio/print")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Link do PDF da etiqueta do Melhor Envio" })
+  printLabel(@Param("number") number: string) {
+    return this.melhorEnvio.printUrl(number);
+  }
+
+  @Post("orders/:number/melhor-envio/cancel")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Cancela a etiqueta ainda nao postada (valor volta para a carteira)" })
+  async cancelLabel(@Param("number") number: string) {
+    await this.melhorEnvio.cancel(number, "Cancelada pela equipe no backoffice");
+    return this.orders.detail(number);
+  }
+
+  @Post("shipping/tracking-sync")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Consulta agora o rastreio das etiquetas do Melhor Envio" })
+  syncTracking() {
+    return this.melhorEnvio.syncTracking();
   }
 
   @Post("orders/:number/cancel")

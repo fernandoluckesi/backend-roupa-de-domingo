@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { AuditCategory, FulfillmentStatus, OrderStatus, Prisma } from "@prisma/client";
+import { AuditActorType, AuditCategory, FulfillmentStatus, OrderStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { MailService } from "../mail/mail.service";
@@ -197,6 +197,74 @@ export class FulfillmentService {
         estimatedDays: order.estimatedDays,
       });
     }
+  }
+
+  /**
+   * Atualizacao vinda da transportadora (rastreio do Melhor Envio). Pula as etapas internas que a
+   * equipe nao marcou (postado sem passar por "embalado"), nunca volta etapa e so manda o e-mail de
+   * envio uma vez. Sem status: so grava o codigo de rastreio. Devolve a etapa nova, se mudou.
+   */
+  async applyCarrierStatus(
+    orderNumber: string,
+    update: {
+      status: typeof FulfillmentStatus.SHIPPED | typeof FulfillmentStatus.DELIVERED | null;
+      trackingCode: string | null;
+      postedAt?: Date | null;
+      deliveredAt?: Date | null;
+    },
+  ): Promise<FulfillmentStatus | null> {
+    const order = await this.prisma.order.findUnique({
+      where: { number: orderNumber.toUpperCase() },
+      include: { fulfillment: true },
+    });
+    const current = order?.fulfillment;
+    if (!order || !current || !WORKABLE_ORDER_STATUSES.includes(order.status)) return null;
+
+    const tracking = update.trackingCode && update.trackingCode !== current.trackingCode ? update.trackingCode : null;
+    const steps = [FulfillmentStatus.QUEUED, FulfillmentStatus.IN_PRODUCTION, FulfillmentStatus.PACKED, FulfillmentStatus.SHIPPED, FulfillmentStatus.DELIVERED];
+    const target = update.status && steps.indexOf(update.status) > steps.indexOf(current.status) ? update.status : null;
+    if (!target && !tracking) return null;
+
+    const now = new Date();
+    const shippedAt = current.shippedAt ?? update.postedAt ?? now;
+    const data: Prisma.FulfillmentUpdateInput = {
+      ...(tracking ? { trackingCode: tracking, trackingUrl: correiosTrackingUrl(tracking) } : {}),
+    };
+    if (target) {
+      data.status = target;
+      data.productionStartedAt = current.productionStartedAt ?? shippedAt;
+      data.packedAt = current.packedAt ?? shippedAt;
+      data.shippedAt = shippedAt;
+      if (target === FulfillmentStatus.DELIVERED) data.deliveredAt = update.deliveredAt ?? now;
+    }
+    await this.prisma.fulfillment.update({ where: { id: current.id }, data });
+
+    const finalTracking = tracking ?? current.trackingCode;
+    if (!target) {
+      await this.prisma.order.update({ where: { id: order.id }, data: { trackingCode: finalTracking } });
+      return null;
+    }
+
+    this.audit.record({
+      category: AuditCategory.FULFILLMENT,
+      action: "fulfillment.status_changed",
+      actor: { type: AuditActorType.SYSTEM, id: "melhorenvio-tracking" },
+      target: { type: "order", id: order.number },
+      data: { from: current.status, to: target, trackingCode: finalTracking ?? null, source: "carrier" },
+    });
+    await this.syncOrder(order, target, finalTracking ?? null, null);
+
+    // E-mail de envio so na primeira vez que o pedido sai (nao repete se ja tinha sido postado a mao)
+    if (target === FulfillmentStatus.SHIPPED && finalTracking) {
+      void this.mail.sendOrderShipped(order.customerEmail, order.customerName, {
+        orderNumber: order.number,
+        trackingCode: finalTracking,
+        trackingUrl: correiosTrackingUrl(finalTracking),
+        serviceCode: current.serviceCode,
+        estimatedDays: order.estimatedDays,
+      });
+    }
+    return target;
   }
 
   /** Marca as etiquetas como impressas. */

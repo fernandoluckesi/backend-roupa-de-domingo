@@ -37,6 +37,10 @@ export interface AppConfig {
     baseUrl: string;
     /** E-mail de contato tecnico que o Melhor Envio exige no User-Agent */
     contactEmail: string;
+    /** Compra e gera a etiqueta sozinho quando o pagamento e aprovado (debita a carteira do Melhor Envio) */
+    autoLabel: boolean;
+    /** Intervalo da consulta de rastreio (minutos); 0 desliga */
+    trackingSyncMinutes: number;
   };
   security: {
     /** Chave AES-256 (base64, 32 bytes) para cifrar CPF e documentos em repouso */
@@ -116,6 +120,8 @@ export default (): AppConfig => ({
     baseUrl:
       process.env.MELHOR_ENVIO_SANDBOX === "true" ? "https://sandbox.melhorenvio.com.br" : "https://melhorenvio.com.br",
     contactEmail: process.env.MELHOR_ENVIO_CONTACT_EMAIL ?? process.env.SENDER_EMAIL ?? "sac@roupadedomingo.com.br",
+    autoLabel: process.env.MELHOR_ENVIO_AUTO_LABEL !== "false",
+    trackingSyncMinutes: parseInt(process.env.MELHOR_ENVIO_TRACKING_SYNC_MINUTES ?? "60", 10),
   },
   business: {
     freeShippingThresholdCents: parseInt(
