@@ -64,7 +64,7 @@ export class PaymentsService {
     const preferenceId = `MOCK-PREF-${input.orderNumber}`;
 
     this.logger.warn(
-      `MP_ACCESS_TOKEN ausente: usando checkout simulado para ${input.orderNumber}.`,
+      `Credencial do Mercado Pago ausente (MP_ACCESS_TOKEN_TEST com MP_USE_SANDBOX=true, MP_ACCESS_TOKEN com false): usando checkout simulado para ${input.orderNumber}.`,
     );
 
     return {

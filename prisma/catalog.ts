@@ -61,8 +61,8 @@ export type ProductSeed = {
 /** Tamanhos do fornecedor: P a GG são padrão; EXG, G1, G2 e G3 são especiais. */
 const SHIRT_SIZES = ["P", "M", "G", "GG", "EXG", "G1", "G2", "G3"];
 const SPECIAL_SIZES = new Set(["EXG", "G1", "G2", "G3"]);
-/** O fornecedor cobra R$ 5 a mais por peça em tamanho especial; na loja o acréscimo é de R$ 10. */
-const SPECIAL_SIZE_EXTRA_CENTS = 1000;
+/** O fornecedor cobra R$ 5 a mais por peça em tamanho especial; na loja são R$ 6 (cobre imposto e taxa). */
+const SPECIAL_SIZE_EXTRA_CENTS = 600;
 const sizePrice = (priceCents: number, size?: string) =>
   priceCents + (size && SPECIAL_SIZES.has(size) ? SPECIAL_SIZE_EXTRA_CENTS : 0);
 
@@ -130,9 +130,9 @@ function mugVariants(prefix: string, priceCents: number): VariantSeed[] {
  * catalogo existente em vez de cada bloco repetir o numero.
  */
 const PRICE = {
-  camisetas: 9990,
-  canecas: 6490,
-  moletons: 13490,
+  camisetas: 9390,
+  canecas: 6390,
+  moletons: 12690,
 } as const;
 
 export const CATEGORIES = [
@@ -561,43 +561,43 @@ for (const product of ITEMS) {
 // ---------------------------------------------------------------- linha do fornecedor (Pikarrucha)
 
 /**
- * Preços de venda por peça, a partir da proposta comercial da Pikarrucha (modelo 1: produção sob
- * demanda e envio ao cliente; estampa A4 frente; camisetas de poliéster ficam de fora).
+ * Preços de venda por peça, a partir da proposta comercial da Pikarrucha (modelos 1 e 2: produção
+ * sob demanda e envio ao cliente; estampa A4 frente; camisetas de poliéster ficam de fora).
  *
- * Conta usada: lucro = preço − custo da peça − embalagem − tecnologia − 6% de imposto (Simples)
- * − 5% de taxa de pagamento. Meta: margem líquida média de 10%, sem sair da faixa de mercado.
+ * Meta da loja: lucro médio de R$ 5 por venda. preço = (custo + embalagem + tecnologia + R$ 5)
+ * ÷ (1 − 6% de imposto do Simples − 5% de taxa de pagamento), arredondado para cima em ,90.
  * - embalagem: a proposta deixa a embalagem de envio por conta da loja (envelope, caixa, proteção);
  * - tecnologia: R$ 1,50 por pedido (hospedagem, domínio e serviços ≈ R$ 150/mês ÷ 100 pedidos).
  *
- *   peça                     custo  embalagem  empate   preço    lucro   margem
- *   camiseta de algodão      73,00    4,00      88,20    99,90   10,41   10,4%
- *   camiseta oversized       70,00    4,00      84,83    99,90   13,41   13,4%
- *   moletom gola careca     100,00    6,00     120,79   134,90   12,56    9,3%
- *   caneca branca            45,00    5,00      57,87    64,90    6,26    9,6%
- *   caneca preta             60,00    5,00      74,72    84,90    9,06   10,7%
- *   caneca mágica preta      55,00    5,00      69,10    77,90    7,83   10,1%
- *   caneca alça de coração   55,00    5,00      69,10    77,90    7,83   10,1%
- *   caneca térmica           85,00    5,00     102,81   114,90   10,76    9,4%
- *                                                               média  10,4%
+ *   peça                     custo  embalagem   preço    lucro
+ *   camiseta de algodão      73,00    4,00      93,90     5,07
+ *   camiseta oversized       70,00    4,00      90,90     5,40
+ *   moletom gola careca     100,00    6,00     126,90     5,44
+ *   caneca branca            45,00    5,00      63,90     5,37
+ *   caneca preta             60,00    5,00      80,90     5,50
+ *   caneca mágica preta      55,00    5,00      74,90     5,16
+ *   caneca alça de coração   55,00    5,00      74,90     5,16
+ *   caneca térmica           85,00    5,00     108,90     5,42
+ *                                                  média     5,32
  *
- * Tamanhos especiais (EXG, G1, G2, G3): o fornecedor cobra R$ 5 a mais e a loja R$ 10 a mais.
+ * Tamanhos especiais (EXG, G1, G2, G3): o fornecedor cobra R$ 5 a mais e a loja R$ 6.
  *
  * Imposto, taxa de pagamento, embalagem e tecnologia são estimativas: ajuste aqui se os números
- * reais mudarem. O frete é cobrado do cliente à parte.
+ * reais mudarem. O frete é cobrado do cliente à parte (menos no frete grátis, que a loja absorve).
  */
 const RETAIL = {
-  camiseta: 9990,
-  oversized: 9990,
-  moletomGolaCareca: 13490,
+  camiseta: 9390,
+  oversized: 9090,
+  moletomGolaCareca: 12690,
 } as const;
 
 /** Modelos de caneca: a "cor" da variante é o modelo, e a página troca a foto ao escolher. */
 const MUG_MODELS = [
-  { color: "Branca", file: "branca", code: "BR", priceCents: 6490, weightGrams: 450 },
-  { color: "Preta", file: "preta", code: "PT", priceCents: 8490, weightGrams: 450 },
-  { color: "Mágica preta", file: "magica", code: "MAG", priceCents: 7790, weightGrams: 450 },
-  { color: "Térmica preta", file: "termica", code: "TER", priceCents: 11490, weightGrams: 400 },
-  { color: "Alça de coração", file: "coracao", code: "COR", priceCents: 7790, weightGrams: 450 },
+  { color: "Branca", file: "branca", code: "BR", priceCents: 6390, weightGrams: 450 },
+  { color: "Preta", file: "preta", code: "PT", priceCents: 8090, weightGrams: 450 },
+  { color: "Mágica preta", file: "magica", code: "MAG", priceCents: 7490, weightGrams: 450 },
+  { color: "Térmica preta", file: "termica", code: "TER", priceCents: 10890, weightGrams: 400 },
+  { color: "Alça de coração", file: "coracao", code: "COR", priceCents: 7490, weightGrams: 450 },
 ];
 
 /** Moletons gola careca: fotos com modelo (sweatshirt-model-mockup.js), uma por cor. */

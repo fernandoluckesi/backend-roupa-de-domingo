@@ -85,11 +85,14 @@ export default (): AppConfig => ({
   },
   payment: {
     driver: (process.env.PAYMENT_DRIVER as "mock" | "mercadopago") ?? "mock",
-    accessToken: process.env.MP_ACCESS_TOKEN ?? "",
-    publicKey: process.env.MP_PUBLIC_KEY ?? "",
+    // Sandbox: credenciais de teste (MP_*_TEST); senao, as de producao
+    accessToken:
+      (process.env.MP_USE_SANDBOX !== "false" ? process.env.MP_ACCESS_TOKEN_TEST : process.env.MP_ACCESS_TOKEN) ?? "",
+    publicKey: (process.env.MP_USE_SANDBOX !== "false" ? process.env.MP_PUBLIC_KEY_TEST : process.env.MP_PUBLIC_KEY) ?? "",
     useSandbox: process.env.MP_USE_SANDBOX !== "false",
     notificationUrl: process.env.MP_NOTIFICATION_URL ?? "",
-    webhookSecret: process.env.MP_WEBHOOK_SECRET ?? "",
+    webhookSecret:
+      (process.env.MP_USE_SANDBOX !== "false" ? process.env.MP_WEBHOOK_SECRET_TEST : process.env.MP_WEBHOOK_SECRET) ?? "",
   },
   sender: {
     name: process.env.SENDER_NAME ?? "Roupa de Domingo",
@@ -116,7 +119,7 @@ export default (): AppConfig => ({
   },
   business: {
     freeShippingThresholdCents: parseInt(
-      process.env.FREE_SHIPPING_THRESHOLD_CENTS ?? "24900",
+      process.env.FREE_SHIPPING_THRESHOLD_CENTS ?? "50000",
       10,
     ),
   },

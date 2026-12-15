@@ -49,7 +49,7 @@ interface MelhorEnvioQuote {
   custom_delivery_time?: number;
   delivery_range?: { min: number; max: number };
   custom_delivery_range?: { min: number; max: number };
-  error?: string;
+  error?: string | null;
 }
 
 interface RegionRate {
@@ -126,7 +126,7 @@ export class ShippingService {
   get freeShippingThresholdCents(): number {
     return this.config.get<number>(
       "business.freeShippingThresholdCents",
-      24900,
+      50000,
     );
   }
 
@@ -147,8 +147,9 @@ export class ShippingService {
     const options = (await this.quoteMelhorEnvio(zipCode, items)) ?? this.quoteTable(zipCode, itemsWeightGrams(items));
 
     // Frete gratis acima do limite vale para a opcao mais barata (a loja absorve o custo)
+    const cheapest = options.reduce((min, o) => (o.priceCents < min.priceCents ? o : min), options[0]);
     return options.map((o) =>
-      freeByThreshold && o.method === "economico" ? { ...o, priceCents: 0 } : o,
+      freeByThreshold && o === cheapest ? { ...o, priceCents: 0 } : o,
     );
   }
 
@@ -247,9 +248,10 @@ export class ShippingService {
           this.option(method, Math.round(price * 100), { min: range?.min ?? days, max: range?.max ?? days }, "melhorenvio"),
         );
       }
-      // Sem PAC nao ha opcao economica (nem frete gratis): melhor a tabela que uma lista incompleta
-      if (!options.some((o) => o.method === "economico")) {
-        this.logger.warn(`Melhor Envio sem PAC para o CEP ${zipCode.slice(0, 5)}***: usando a tabela.`);
+      // O PAC nao atende alguns trechos (ex.: dentro da capital de SP): fica so o SEDEX, que ai e o mais barato
+      if (!options.length) {
+        const errors = quotes.map((q) => `${q.id}: ${q.error ?? "sem preco"}`).join("; ");
+        this.logger.warn(`Melhor Envio sem opcao para o CEP ${zipCode.slice(0, 5)}*** (${errors}): usando a tabela.`);
         return null;
       }
       options.sort((a, b) => (a.method === "economico" ? 0 : 1) - (b.method === "economico" ? 0 : 1));
