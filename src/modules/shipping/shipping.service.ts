@@ -1,20 +1,55 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { addBusinessDays } from "../../common/utils/business-days.util";
 import { onlyDigits } from "../../common/utils/order-number.util";
+import { itemsWeightGrams, packageFor, type ShippingItem } from "./packages";
 
 export interface ShippingOption {
   method: "economico" | "expresso";
   label: string;
   priceCents: number;
-  /** Prazo maximo em dias (compatibilidade: era o unico campo de prazo) */
+  /** Transporte maximo em dias uteis, contado da postagem (vai para o pedido e para os e-mails) */
   estimatedDays: number;
+  /** Prazo total em dias uteis: producao + transporte (o que o site mostra na cotacao) */
   minDays: number;
   maxDays: number;
-  /** Data maxima prevista (YYYY-MM-DD), quando a transportadora informa */
+  /** Data maxima prevista (YYYY-MM-DD), contando os dias uteis a partir de hoje */
   estimatedDeliveryDate: string | null;
   carrier: string;
-  /** Tabela propria por regiao (Correios, enviado pela loja) */
-  source: "tabela";
+  /** "melhorenvio" = cotacao real dos Correios pelo Melhor Envio; "tabela" = estimativa propria */
+  source: "melhorenvio" | "tabela";
+}
+
+/** Producao sob demanda, em dias uteis, antes da postagem: somada ao prazo do transporte. */
+export const PRODUCTION_DAYS = { min: 1, max: 1 };
+
+/** Servicos dos Correios no Melhor Envio. */
+const MELHOR_ENVIO_SERVICES: Record<number, ShippingOption["method"]> = { 1: "economico", 2: "expresso" };
+
+const LABELS: Record<ShippingOption["method"], string> = {
+  economico: "PAC — chega quando chegar",
+  expresso: "SEDEX — ansiedade tem preço",
+};
+
+const CARRIERS: Record<ShippingOption["method"], string> = {
+  economico: "Correios (PAC)",
+  expresso: "Correios (SEDEX)",
+};
+
+/** Cotacoes iguais (mesmo CEP e mesmo carrinho) repetem muito: guarda por alguns minutos. */
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 6000;
+const BRT_OFFSET_MS = 3 * 60 * 60 * 1000;
+
+interface MelhorEnvioQuote {
+  id: number;
+  price?: string;
+  custom_price?: string;
+  delivery_time?: number;
+  custom_delivery_time?: number;
+  delivery_range?: { min: number; max: number };
+  custom_delivery_range?: { min: number; max: number };
+  error?: string;
 }
 
 interface RegionRate {
@@ -23,8 +58,9 @@ interface RegionRate {
 }
 
 /**
- * Frete por primeiro digito do CEP e peso. A loja produz e posta pelos Correios:
- * economico = PAC, expresso = SEDEX. Prazo = producao (2-4 dias uteis) + transporte.
+ * Reserva quando o Melhor Envio nao esta configurado ou nao responde: frete estimado por
+ * primeiro digito do CEP e peso, sem base em cotacao real. economico = PAC, expresso = SEDEX.
+ * Os dias sao so o transporte, em dias uteis, contados da postagem.
  */
 const RATES: Record<string, RegionRate> = {
   "0": { economico: { priceCents: 1490, days: 6 }, expresso: { priceCents: 2490, days: 2 } },
@@ -82,6 +118,9 @@ export function stateFromZipCode(zipCode: string): string | null {
 
 @Injectable()
 export class ShippingService {
+  private readonly logger = new Logger(ShippingService.name);
+  private readonly cache = new Map<string, { at: number; options: ShippingOption[] }>();
+
   constructor(private readonly config: ConfigService) {}
 
   get freeShippingThresholdCents(): number {
@@ -91,10 +130,10 @@ export class ShippingService {
     );
   }
 
-  /** Cota o frete pela tabela propria (Correios). */
+  /** Cota o frete: Melhor Envio (Correios) quando configurado, senao a tabela de reserva. */
   async quote(
     zipCodeRaw: string,
-    weightGrams: number,
+    items: ShippingItem[],
     subtotalCents = 0,
   ): Promise<ShippingOption[]> {
     const zipCode = onlyDigits(zipCodeRaw);
@@ -105,20 +144,122 @@ export class ShippingService {
     const freeByThreshold =
       subtotalCents > 0 && subtotalCents >= this.freeShippingThresholdCents;
 
+    const options = (await this.quoteMelhorEnvio(zipCode, items)) ?? this.quoteTable(zipCode, itemsWeightGrams(items));
+
     // Frete gratis acima do limite vale para a opcao mais barata (a loja absorve o custo)
-    return this.quoteTable(zipCode, weightGrams).map((o) =>
+    return options.map((o) =>
       freeByThreshold && o.method === "economico" ? { ...o, priceCents: 0 } : o,
     );
   }
 
   async resolveOption(
     zipCode: string,
-    weightGrams: number,
+    items: ShippingItem[],
     subtotalCents: number,
     method: string,
   ): Promise<ShippingOption> {
-    const options = await this.quote(zipCode, weightGrams, subtotalCents);
+    const options = await this.quote(zipCode, items, subtotalCents);
     return options.find((o) => o.method === method) ?? options[0];
+  }
+
+  /** Prazo total (producao + transporte) e data prevista a partir do transporte em dias uteis. */
+  private option(
+    method: ShippingOption["method"],
+    priceCents: number,
+    transport: { min: number; max: number },
+    source: ShippingOption["source"],
+  ): ShippingOption {
+    const maxDays = PRODUCTION_DAYS.max + transport.max;
+    return {
+      method,
+      label: LABELS[method],
+      carrier: CARRIERS[method],
+      priceCents,
+      estimatedDays: transport.max,
+      minDays: PRODUCTION_DAYS.min + transport.min,
+      maxDays,
+      // Conta a partir do dia de hoje em Brasilia (UTC-3), nao do dia UTC
+      estimatedDeliveryDate: addBusinessDays(new Date(Date.now() - BRT_OFFSET_MS), maxDays).toISOString().slice(0, 10),
+      source,
+    };
+  }
+
+  /** Cotacao real de PAC e SEDEX. Devolve null (e o site usa a tabela) se nao der para cotar. */
+  private async quoteMelhorEnvio(zipCode: string, items: ShippingItem[]): Promise<ShippingOption[] | null> {
+    const token = this.config.get<string>("melhorEnvio.token", "");
+    const fromZip = this.config.get<string>("sender.zipCode", "");
+    if (!token || fromZip.length !== 8 || !items.length) return null;
+
+    const products = items.map((item, index) => {
+      const pkg = packageFor(item.productSlug);
+      return {
+        id: `${item.productSlug ?? "item"}-${index}`,
+        width: pkg.widthCm,
+        height: pkg.heightCm,
+        length: pkg.lengthCm,
+        weight: pkg.weightGrams / 1000,
+        insurance_value: item.unitPriceCents / 100,
+        quantity: item.quantity,
+      };
+    });
+
+    const body = {
+      from: { postal_code: fromZip },
+      to: { postal_code: zipCode },
+      products,
+      options: { receipt: false, own_hand: false },
+      services: Object.keys(MELHOR_ENVIO_SERVICES).join(","),
+    };
+
+    const key = JSON.stringify(body);
+    const cached = this.cache.get(key);
+    if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.options;
+
+    const baseUrl = this.config.get<string>("melhorEnvio.baseUrl", "https://melhorenvio.com.br");
+    const contactEmail = this.config.get<string>("melhorEnvio.contactEmail", "");
+
+    try {
+      const response = await fetch(`${baseUrl}/api/v2/me/shipment/calculate`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "User-Agent": `Roupa de Domingo (${contactEmail})`,
+        },
+        body: key,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) {
+        this.logger.warn(`Melhor Envio respondeu ${response.status}: ${(await response.text()).slice(0, 300)}`);
+        return null;
+      }
+
+      const quotes = (await response.json()) as MelhorEnvioQuote[];
+      const options: ShippingOption[] = [];
+      for (const q of quotes) {
+        const method = MELHOR_ENVIO_SERVICES[q.id];
+        const price = Number(q.custom_price ?? q.price);
+        if (!method || q.error || !Number.isFinite(price)) continue;
+        const range = q.custom_delivery_range ?? q.delivery_range;
+        const days = q.custom_delivery_time ?? q.delivery_time ?? range?.max ?? 0;
+        options.push(
+          this.option(method, Math.round(price * 100), { min: range?.min ?? days, max: range?.max ?? days }, "melhorenvio"),
+        );
+      }
+      // Sem PAC nao ha opcao economica (nem frete gratis): melhor a tabela que uma lista incompleta
+      if (!options.some((o) => o.method === "economico")) {
+        this.logger.warn(`Melhor Envio sem PAC para o CEP ${zipCode.slice(0, 5)}***: usando a tabela.`);
+        return null;
+      }
+      options.sort((a, b) => (a.method === "economico" ? 0 : 1) - (b.method === "economico" ? 0 : 1));
+      this.cache.set(key, { at: Date.now(), options });
+      if (this.cache.size > 500) this.cache.delete(this.cache.keys().next().value as string);
+      return options;
+    } catch (error) {
+      this.logger.warn(`Melhor Envio indisponivel: ${(error as Error).message}`);
+      return null;
+    }
   }
 
   private quoteTable(zipCode: string, weightGrams: number): ShippingOption[] {
@@ -127,26 +268,11 @@ export class ShippingService {
     // Acima de 1kg cada quilo extra encarece 20% do frete base
     const extraKilos = Math.max(0, Math.ceil(weightGrams / 1000) - 1);
     const weightFactor = 1 + extraKilos * 0.2;
-
-    const build = (
-      method: ShippingOption["method"],
-      base: { priceCents: number; days: number },
-      label: string,
-    ): ShippingOption => ({
-      method,
-      label,
-      carrier: method === "expresso" ? "Correios (SEDEX)" : "Correios (PAC)",
-      estimatedDays: base.days,
-      minDays: base.days,
-      maxDays: base.days,
-      estimatedDeliveryDate: null,
-      source: "tabela",
-      priceCents: Math.round((base.priceCents * weightFactor) / 10) * 10,
-    });
+    const price = (cents: number) => Math.round((cents * weightFactor) / 10) * 10;
 
     return [
-      build("economico", rate.economico, "PAC — chega quando chegar"),
-      build("expresso", rate.expresso, "SEDEX — ansiedade tem preço"),
+      this.option("economico", price(rate.economico.priceCents), { min: rate.economico.days, max: rate.economico.days }, "tabela"),
+      this.option("expresso", price(rate.expresso.priceCents), { min: rate.expresso.days, max: rate.expresso.days }, "tabela"),
     ];
   }
 }

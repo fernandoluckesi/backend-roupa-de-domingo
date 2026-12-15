@@ -358,7 +358,7 @@ export class CartService {
     if (zipCode && selectedCount > 0) {
       shippingOptions = await this.shipping.quote(
         zipCode,
-        weightGrams,
+        selectedItems.map((i) => ({ productSlug: i.productSlug, quantity: i.quantity, unitPriceCents: i.unitPriceCents })),
         subtotalCents - discountCents,
       );
       selectedShipping =

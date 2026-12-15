@@ -15,6 +15,7 @@ import {
   Min,
 } from "class-validator";
 import { PrismaService } from "../../prisma/prisma.service";
+import type { ShippingItem } from "./packages";
 import { ShippingService } from "./shipping.service";
 
 class QuoteShippingDto {
@@ -22,7 +23,7 @@ class QuoteShippingDto {
   @Matches(/^\d{5}-?\d{3}$/, { message: "CEP invalido." })
   zipCode: string;
 
-  @ApiPropertyOptional({ description: "Peso total em gramas", default: 300 })
+  @ApiPropertyOptional({ description: "Ignorado (o peso vem da embalagem de cada tipo de peca). Mantido por compatibilidade" })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -68,20 +69,21 @@ export class ShippingController {
   @Post("quote")
   @ApiOperation({
     summary:
-      "Cota frete por CEP (Correios, tabela por regiao). Com variantId usa peso e preco do catalogo",
+      "Cota frete por CEP (Correios via Melhor Envio, ou tabela de reserva). Com variantId usa o tipo de peca e o preco do catalogo",
   })
   async quote(@Body() dto: QuoteShippingDto) {
-    let weightGrams = dto.weightGrams ?? 300;
     let subtotalCents = dto.subtotalCents ?? 0;
+    // Sem variante: uma camiseta de valor declarado igual ao subtotal (cotacao avulsa)
+    let items: ShippingItem[] = [{ productSlug: null, quantity: 1, unitPriceCents: subtotalCents }];
 
     if (dto.variantId) {
       const variant = await this.prisma.productVariant.findUnique({
         where: { id: dto.variantId },
-        select: { priceCents: true, weightGrams: true },
+        select: { priceCents: true, product: { select: { slug: true } } },
       });
       if (!variant) throw new NotFoundException("Variante nao encontrada.");
       const quantity = dto.quantity ?? 1;
-      weightGrams = variant.weightGrams * quantity;
+      items = [{ productSlug: variant.product.slug, quantity, unitPriceCents: variant.priceCents }];
       subtotalCents = variant.priceCents * quantity;
     }
 
@@ -90,7 +92,7 @@ export class ShippingController {
       freeShippingThresholdCents: this.shipping.freeShippingThresholdCents,
       options: await this.shipping.quote(
         dto.zipCode,
-        weightGrams,
+        items,
         subtotalCents,
       ),
     };

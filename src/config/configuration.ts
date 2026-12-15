@@ -31,6 +31,13 @@ export interface AppConfig {
   business: {
     freeShippingThresholdCents: number;
   };
+  /** Cotacao real de frete (Correios) pelo Melhor Envio. Origem: sender.zipCode */
+  melhorEnvio: {
+    token: string;
+    baseUrl: string;
+    /** E-mail de contato tecnico que o Melhor Envio exige no User-Agent */
+    contactEmail: string;
+  };
   security: {
     /** Chave AES-256 (base64, 32 bytes) para cifrar CPF e documentos em repouso */
     dataEncryptionKey: string;
@@ -96,6 +103,12 @@ export default (): AppConfig => ({
     city: process.env.SENDER_CITY ?? "",
     state: process.env.SENDER_STATE ?? "",
     zipCode: (process.env.SENDER_ZIP_CODE ?? "").replace(/\D/g, ""),
+  },
+  melhorEnvio: {
+    token: process.env.MELHOR_ENVIO_TOKEN ?? "",
+    baseUrl:
+      process.env.MELHOR_ENVIO_SANDBOX === "true" ? "https://sandbox.melhorenvio.com.br" : "https://melhorenvio.com.br",
+    contactEmail: process.env.MELHOR_ENVIO_CONTACT_EMAIL ?? process.env.SENDER_EMAIL ?? "sac@roupadedomingo.com.br",
   },
   business: {
     freeShippingThresholdCents: parseInt(
