@@ -727,4 +727,27 @@ function featuredPosition(product: ProductSeed): ProductSeed {
   return index < 0 ? product : { ...product, isFeatured: true, featuredPosition: index + 1 };
 }
 
-export const PRODUCTS: ProductSeed[] = ITEMS.map(productTexts).map(featuredPosition);
+/**
+ * Produto de R$ 1 para testar pagamento em producao. Secreto: fica fora da vitrine, da busca e
+ * do sitemap, e so abre pelo link direto. Remova daqui quando nao precisar mais (o sync desativa).
+ */
+const TEST_ITEMS: ProductInput[] = [
+  {
+    slug: "caneca-teste-de-pagamento",
+    name: "Produto de teste (pagamento)",
+    humor: Humor.MEMES,
+    gender: Gender.UNISSEX,
+    basePriceCents: 100,
+    category: "secretos",
+    tags: ["teste"],
+    isSecret: true,
+    rating: 5,
+    ratingCount: 0,
+    images: [{ url: "/products/caneca-reuniao-email-1.jpg", color: "Branca" }],
+    variants: [
+      { sku: "TESTE-PAGAMENTO", size: "Único", color: "Branca", priceCents: 100, weightGrams: 300 },
+    ],
+  },
+];
+
+export const PRODUCTS: ProductSeed[] = [...ITEMS, ...TEST_ITEMS].map(productTexts).map(featuredPosition);
