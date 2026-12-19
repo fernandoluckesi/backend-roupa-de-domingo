@@ -1,6 +1,6 @@
 // Gera as fotos do moletom gola careca com modelo, uma por cor (cinza, preta e branca).
 //
-// A foto-base (frontend/src/assets/models/moletom-<m|f>.png) mostra o modelo com um moletom cinza
+// A foto-base (frontend/src/assets/models/<male|female>-moletom.png) mostra o modelo com um moletom cinza
 // e uma estampa de exemplo. Para cada moletom do catalog.json o script:
 // - apaga a estampa de exemplo: a area e refeita interpolando as quatro bordas (sem a estampa) e
 //   recebe de volta a trama do tecido, copiada de uma faixa limpa da propria foto;
@@ -42,13 +42,14 @@ const OUT = 2000;
  */
 const MODELS = {
   m: {
-    file: "moletom-male.png",
-    erase: [372, 552, 384, 504],
-    texture: [[372, 1060, 384, 68], [400, 503, 340, 50]],
-    seeds: [[300, 800], [850, 800], [560, 1100], [200, 900], [560, 470], [560, 800]],
-    exclude: [[[795, 1203], [803, 1192], [860, 1194], [872, 1201], [884, 1213], [889, 1252], [872, 1275], [795, 1275]]],
-    art: [401, 578, 320, 288],
-    listArt: [380, 557, 362, 485],
+    // Foto com o rosto natural do modelo; corpo 4 px a direita (e 1 px acima no peito) da foto anterior
+    file: "male-moletom.png",
+    erase: [376, 551, 384, 504],
+    texture: [[376, 1060, 384, 68], [404, 502, 340, 50]],
+    seeds: [[304, 800], [854, 800], [564, 1100], [204, 900], [564, 470], [564, 800]],
+    exclude: [[[799, 1203], [807, 1192], [864, 1194], [876, 1201], [888, 1213], [893, 1252], [876, 1275], [799, 1275]]],
+    art: [405, 577, 320, 288],
+    listArt: [384, 556, 362, 485],
     maxScale: 0.247,
   },
 };

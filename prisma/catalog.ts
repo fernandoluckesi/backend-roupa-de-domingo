@@ -24,7 +24,7 @@ export type CatalogImage = string | { url: string; color?: string };
  * banco (?v=...) e obriga todo mundo a baixar a foto nova.
  * ATUALIZE sempre que regenerar as fotos em frontend/public/products (data da geração).
  */
-export const IMAGE_VERSION = "20261218";
+export const IMAGE_VERSION = "20261218b";
 
 const versioned = (url: string) => (url.startsWith("/") && !url.includes("?") ? `${url}?v=${IMAGE_VERSION}` : url);
 

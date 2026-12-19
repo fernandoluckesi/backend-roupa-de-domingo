@@ -115,7 +115,7 @@ unissex usa as duas. Se trocar as fotos-base, ajuste as coordenadas em `MODELS`.
 ## Fotos dos moletons com modelo
 
 `sweatshirt-model-mockup.js <pasta models> <saída> [slug...]` gera as fotos dos moletons gola
-careca a partir de `frontend/src/assets/models/moletom-male.png` (modelo com moletom cinza e uma
+careca a partir de `frontend/src/assets/models/male-moletom.png` (modelo com moletom cinza e uma
 estampa de exemplo). Para cada `moletom-<frase>` do `catalog.json` ele:
 
 - apaga a estampa de exemplo (interpola as bordas da área e devolve a trama do tecido, copiada de
@@ -127,7 +127,7 @@ estampa de exemplo). Para cada `moletom-<frase>` do `catalog.json` ele:
 Saída: `moletom-gola-careca-<frase>-m-<cinza|preta|branca>.png`. O centro 4:5 do quadrado é a foto
 original inteira; é o recorte que os posts do Instagram usam. As coordenadas (área apagada, área da
 estampa, relógio que fica fora da troca de cor) ficam em `MODELS`. Para incluir uma modelo feminina,
-adicione `moletom-female.png` com as coordenadas dela em `MODELS` (chave `f`) e acrescente `"f"` em
+adicione `female-moletom.png` com as coordenadas dela em `MODELS` (chave `f`) e acrescente `"f"` em
 `SWEATSHIRT_MODELS` no `prisma/catalog.ts`.
 
 ## Estampa-lista (várias frases)
