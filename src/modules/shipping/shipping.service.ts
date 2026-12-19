@@ -116,6 +116,9 @@ export function stateFromZipCode(zipCode: string): string | null {
   return range ? range[2] : null;
 }
 
+/** Produtos de teste de pagamento (prisma/catalog.ts): frete gratis quando o carrinho so tem eles. */
+const FREE_SHIPPING_TEST_SLUGS = new Set(["caneca-teste-de-pagamento"]);
+
 @Injectable()
 export class ShippingService {
   private readonly logger = new Logger(ShippingService.name);
@@ -143,13 +146,15 @@ export class ShippingService {
 
     const freeByThreshold =
       subtotalCents > 0 && subtotalCents >= this.freeShippingThresholdCents;
+    const onlyTestProducts =
+      items.length > 0 && items.every((i) => i.productSlug && FREE_SHIPPING_TEST_SLUGS.has(i.productSlug));
 
     const options = (await this.quoteMelhorEnvio(zipCode, items)) ?? this.quoteTable(zipCode, itemsWeightGrams(items));
 
     // Frete gratis acima do limite vale para a opcao mais barata (a loja absorve o custo)
     const cheapest = options.reduce((min, o) => (o.priceCents < min.priceCents ? o : min), options[0]);
     return options.map((o) =>
-      freeByThreshold && o === cheapest ? { ...o, priceCents: 0 } : o,
+      onlyTestProducts || (freeByThreshold && o === cheapest) ? { ...o, priceCents: 0 } : o,
     );
   }
 
