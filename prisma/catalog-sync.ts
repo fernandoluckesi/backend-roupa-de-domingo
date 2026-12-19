@@ -13,6 +13,11 @@
 import { PrismaClient } from "@prisma/client";
 import { CATEGORIES, PRODUCTS, imageFields } from "./catalog";
 
+/** Slugs de produto renomeados (antigo -> novo). Nao remova: bancos ainda nao sincronizados dependem disso. */
+const SLUG_RENAMES: Record<string, string> = {
+  "camiseta-deita-vai-e-dieta-vem": "camiseta-dieta-vai-e-dieta-vem",
+};
+
 const prisma = new PrismaClient();
 
 /**
@@ -55,6 +60,19 @@ async function main() {
 
   let variantsUpserted = 0;
   let variantsDisabled = 0;
+
+  // Produto com slug renomeado: muda o slug do registro existente (mantem id, variantes e pedidos)
+  // em vez de criar outro produto e desativar o antigo. O frontend redireciona o endereco antigo.
+  for (const [from, to] of Object.entries(SLUG_RENAMES)) {
+    const [old, current] = await Promise.all([
+      prisma.product.findUnique({ where: { slug: from }, select: { id: true } }),
+      prisma.product.findUnique({ where: { slug: to }, select: { id: true } }),
+    ]);
+    if (old && !current) {
+      await prisma.product.update({ where: { id: old.id }, data: { slug: to } });
+      console.log(`Slug renomeado: ${from} -> ${to}`);
+    }
+  }
 
   for (const p of PRODUCTS) {
     const data = {

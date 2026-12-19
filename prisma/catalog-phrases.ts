@@ -238,7 +238,7 @@ export const PHRASES: Phrase[] = [
     noOversized: true,
   },
   {
-    key: "deita-vai-e-dieta-vem",
+    key: "dieta-vai-e-dieta-vem",
     code: "PASTEL",
     name: "Dieta vai e dieta vem. Já comi salada, mas prefiro um pastelzinho de Belém",
     humor: Humor.SARCASTICO,
