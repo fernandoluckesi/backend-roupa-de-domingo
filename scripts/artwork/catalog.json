@@ -39,7 +39,7 @@
     { "slug": "camiseta-lugar-de-mulher-e-onde-ela-quiser", "type": "camiseta", "style": "poster", "lines": ["LUGAR DE", "MULHER É..."], "small": "ONDE ELA QUISER (LACREI)", "accent": "#7B2CBF", "noOversized": true },
     { "slug": "camiseta-sou-gordo-e-nao-nego", "type": "camiseta", "style": "stack", "lines": ["SOU GORDO", "E NÃO NEGO"], "small": "COMO O QUANTO EU PUDER", "noOversized": true },
     { "slug": "camiseta-sou-gordo-mas-posso-emagrecer", "type": "camiseta", "style": "poster", "lines": ["SOU GORDO", "MAS POSSO", "EMAGRECER"], "small": "E VC QUE É FEIO E PODE ENGORDAR...", "noOversized": true },
-    { "slug": "camiseta-deita-vai-e-dieta-vem", "type": "camiseta", "style": "marker", "lines": ["DEITA VAI", "E DIETA VEM"], "small": "JÁ COMI SALADA, MAS PREFIRO UM PASTELZINHO DE BELÉM", "noOversized": true },
+    { "slug": "camiseta-deita-vai-e-dieta-vem", "type": "camiseta", "style": "marker", "lines": ["DIETA VAI", "E DIETA VEM"], "small": "JÁ COMI SALADA, MAS PREFIRO UM PASTELZINHO DE BELÉM", "noOversized": true },
     { "slug": "camiseta-em-terra-de-olho-quem-tem-cego", "type": "camiseta", "style": "stack", "lines": ["EM TERRA", "DE OLHO", "QUEM TEM", "CEGO"], "small": "ERREI" },
     { "slug": "moletom-em-terra-de-olho-quem-tem-cego", "type": "moletom", "style": "stack", "lines": ["EM TERRA", "DE OLHO", "QUEM TEM", "CEGO"], "small": "ERREI" },
     { "slug": "caneca-em-terra-de-olho-quem-tem-cego", "type": "caneca", "style": "stack", "lines": ["EM TERRA", "DE OLHO", "QUEM TEM", "CEGO"], "small": "ERREI" },
